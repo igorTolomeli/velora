@@ -1,0 +1,131 @@
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--topbar-height);
+  padding: var(--space-3) var(--content-padding);
+  background: color-mix(in srgb, var(--color-bg) 86%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.menuButton,
+.mobileBrand {
+  display: none;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  max-width: var(--size-search);
+}
+
+.searchIcon {
+  position: absolute;
+  left: var(--space-4);
+  color: var(--color-text-subtle);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 calc(var(--space-12) + var(--space-4)) 0 calc(var(--space-4) + var(--space-7));
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.searchInput::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.searchInput:hover {
+  border-color: var(--color-border-strong);
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--color-primary-vibrant);
+  box-shadow: var(--focus-ring);
+}
+
+.shortcut {
+  position: absolute;
+  right: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-subtle);
+  background: var(--color-surface-muted);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+.divider {
+  width: 1px;
+  height: var(--space-8);
+  background: var(--color-border);
+}
+
+@media (max-width: 1023px) {
+  .divider {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-3);
+  }
+
+  .menuButton,
+  .mobileBrand {
+    display: inline-flex;
+  }
+
+  .menuButton {
+    margin-left: calc(-1 * var(--space-2));
+    color: var(--color-text);
+  }
+
+  .search {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .shortcut {
+    display: none;
+  }
+
+  .searchInput {
+    padding-right: var(--space-4);
+  }
+}
+
+@media (max-width: 379px) {
+  .mobileWordmark {
+    display: none;
+  }
+}

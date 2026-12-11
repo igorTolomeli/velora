@@ -1,0 +1,31 @@
+.tone-primary {
+  --tone: var(--color-primary);
+  --tone-soft: var(--color-primary-soft);
+}
+
+.tone-info {
+  --tone: var(--color-info);
+  --tone-soft: var(--color-info-soft);
+}
+
+.tone-success {
+  --tone: var(--color-success);
+  --tone-soft: var(--color-success-soft);
+}
+
+.tone-warning {
+  --tone: var(--color-warning);
+  --tone-soft: var(--color-warning-soft);
+}
+
+.tone-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--size-tile-md);
+  height: var(--size-tile-md);
+  border-radius: var(--radius-md);
+  color: var(--tone);
+  background: var(--tone-soft);
+}

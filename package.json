@@ -1,0 +1,40 @@
+{
+  "name": "velora",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "tunnel:up": "docker compose --profile tunnel up -d tunnel",
+    "tunnel:url": "docker compose logs tunnel",
+    "tunnel:down": "docker compose --profile tunnel rm --stop --force tunnel",
+    "prisma:generate": "npm run prisma:generate --workspace @velora/api",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run prisma:generate && npm run typecheck --workspaces",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "overrides": {
+    "effect": "^3.22.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

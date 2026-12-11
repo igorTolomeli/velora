@@ -1,0 +1,30 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  font-weight: var(--font-bold);
+}
+
+.md {
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  font-size: var(--text-sm);
+}
+
+.sm {
+  width: var(--size-tile-sm);
+  height: var(--size-tile-sm);
+  font-size: var(--text-2xs);
+}
+
+.brand {
+  color: var(--color-surface);
+  background: var(--gradient-primary);
+}
+
+.toned {
+  color: var(--tone);
+  background: var(--tone-soft);
+}

@@ -1,0 +1,6 @@
+.sparkline {
+  display: block;
+  width: 100%;
+  height: var(--space-10);
+  overflow: visible;
+}

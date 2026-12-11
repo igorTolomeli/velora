@@ -1,0 +1,146 @@
+/*
+ * VELORA design tokens. Components must use these variables instead of literal values.
+ *
+ * Breakpoints (CSS custom properties cannot be used inside media queries, so these
+ * values are repeated in @media rules; keep them in sync):
+ *   --bp-xs   380px   very small phones (compact brand in the top bar)
+ *   --bp-sm   520px   single-column cards below this width
+ *   --bp-md   768px   mobile below (drawer navigation), tablet from here
+ *   --bp-lg  1024px   two-column content panels from here
+ *   --bp-xl  1200px   desktop from here (full sidebar, four KPI columns)
+ */
+:root {
+  /* Brand */
+  --color-brand-950: #140d2b;
+  --color-brand-900: #1b1238;
+  --color-brand-800: #261a4d;
+  --color-brand-700: #34256a;
+  --color-primary: #6035e8;
+  --color-primary-hover: #5129d4;
+  --color-primary-vibrant: #7042ff;
+  --color-primary-soft: #f3eeff;
+  --color-primary-muted: #e6dcff;
+  --color-primary-200: #c9b6ff;
+
+  /* Neutrals */
+  --color-bg: #f8f6fc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #faf9fd;
+  --color-text: #191433;
+  --color-text-muted: #6f6a88;
+  --color-text-subtle: #9c97b3;
+  --color-border: #ece8f4;
+  --color-border-strong: #ddd7ea;
+  --color-overlay: rgb(20 13 43 / 48%);
+
+  /* Semantic */
+  --color-success: #12976a;
+  --color-success-soft: #e5f6ef;
+  --color-warning: #e57a2e;
+  --color-warning-soft: #fff1e6;
+  --color-danger: #e0464e;
+  --color-danger-soft: #fdecee;
+  --color-info: #3c63dd;
+  --color-info-soft: #ebf0ff;
+
+  /* Sidebar */
+  --color-sidebar-bg: var(--color-brand-900);
+  --color-sidebar-text: rgb(255 255 255 / 64%);
+  --color-sidebar-text-strong: #ffffff;
+  --color-sidebar-hover: rgb(255 255 255 / 6%);
+  --color-sidebar-border: rgb(255 255 255 / 8%);
+
+  /* Gradients */
+  --gradient-primary: linear-gradient(
+    135deg,
+    var(--color-primary-vibrant) 0%,
+    var(--color-primary) 100%
+  );
+  --gradient-highlight: linear-gradient(140deg, #7a4dff 0%, var(--color-primary) 45%, #3b1c9c 100%);
+
+  /* Typography */
+  --font-sans:
+    'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 1.875rem;
+  --font-regular: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+  --font-extrabold: 800;
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.08em;
+
+  /* Spacing (4px scale) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgb(27 18 56 / 5%);
+  --shadow-card: 0 1px 2px rgb(27 18 56 / 4%), 0 8px 24px -6px rgb(27 18 56 / 6%);
+  --shadow-popover: 0 16px 40px -8px rgb(27 18 56 / 18%), 0 2px 6px rgb(27 18 56 / 6%);
+  --shadow-primary: 0 10px 24px -8px rgb(96 53 232 / 55%);
+  --focus-ring: 0 0 0 3px rgb(112 66 255 / 35%);
+
+  /* Layout */
+  --sidebar-width: 256px;
+  --sidebar-width-collapsed: 84px;
+  --topbar-height: 76px;
+  --content-max-width: 1440px;
+  --content-padding: var(--space-8);
+  --control-height: 44px;
+  --touch-target: 44px;
+  --size-tile-sm: 32px;
+  --size-tile-md: 40px;
+  --size-tile-lg: 46px;
+  --size-avatar: 40px;
+  --size-popover: 340px;
+  --size-search: 440px;
+
+  /* Motion */
+  --transition-fast: 150ms ease;
+  --transition-base: 220ms ease;
+
+  /* Layers */
+  --z-sticky: 20;
+  --z-dropdown: 40;
+  --z-drawer: 60;
+  --z-toast: 80;
+}
+
+@media (max-width: 1199px) {
+  :root {
+    --content-padding: var(--space-6);
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --content-padding: var(--space-4);
+    --topbar-height: 64px;
+  }
+}

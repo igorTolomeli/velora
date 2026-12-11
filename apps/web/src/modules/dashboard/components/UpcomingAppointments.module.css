@@ -1,0 +1,128 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-8);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-primary);
+}
+
+.link:hover {
+  background: var(--color-primary-soft);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  column-gap: var(--space-5);
+  container-type: inline-size;
+}
+
+.item {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-areas: 'person when status actions';
+  align-items: center;
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.item:last-child {
+  padding-bottom: 0;
+}
+
+.person {
+  grid-area: person;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.personText {
+  min-width: 0;
+}
+
+.name {
+  font-weight: var(--font-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.service {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.when {
+  grid-area: when;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+}
+
+.whenPart {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.whenPart svg {
+  color: var(--color-text-subtle);
+}
+
+.whenPart:first-child {
+  min-width: calc(var(--space-12) + var(--space-8));
+}
+
+.status {
+  grid-area: status;
+}
+
+.actions {
+  grid-area: actions;
+  justify-self: end;
+}
+
+@container (max-width: 520px) {
+  .item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'person actions'
+      'when status';
+    gap: var(--space-3);
+  }
+
+  .when {
+    padding-left: calc(var(--size-avatar) + var(--space-3));
+  }
+}
+
+@container (max-width: 340px) {
+  .item {
+    grid-template-areas:
+      'person actions'
+      'when when'
+      'status status';
+  }
+
+  .status {
+    padding-left: calc(var(--size-avatar) + var(--space-3));
+  }
+}

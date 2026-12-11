@@ -1,0 +1,45 @@
+.trigger {
+  padding: 0 var(--space-4);
+}
+
+.icon {
+  color: var(--color-primary);
+}
+
+.chevron {
+  color: var(--color-text-muted);
+  transition: transform var(--transition-fast);
+}
+
+.trigger[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.optionLabel {
+  flex: 1;
+}
+
+.note {
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  font-size: var(--text-2xs);
+  color: var(--color-text-subtle);
+}
+
+@media (max-width: 767px) {
+  .root {
+    width: 100%;
+  }
+
+  .trigger {
+    width: 100%;
+  }
+
+  .label {
+    flex: 1;
+    text-align: left;
+  }
+
+  .menu {
+    left: 0;
+  }
+}
