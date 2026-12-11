@@ -3,9 +3,11 @@
 Multi-tenant SaaS platform for independent professionals and small service businesses
 (physiotherapists, aesthetic professionals and other appointment-based services).
 
-This repository currently contains the **platform foundation only**: project structure, tooling,
-database foundation for multi-tenancy, Docker environment and an optional public preview tunnel.
-Business modules (customers, scheduling, finance, etc.) are not implemented yet.
+This repository currently contains the platform foundation (project structure, tooling, Docker
+environment, optional public preview tunnel) plus **authentication, organization onboarding and
+multi-tenant access control** (Better Auth with email and password). Business modules (customers,
+scheduling, finance, WhatsApp) are not implemented yet: the dashboard figures are demonstration
+data and are labelled as such.
 
 ## Architecture
 
@@ -55,18 +57,37 @@ Copy the example file and adjust values if needed:
 cp .env.example .env        # PowerShell: Copy-Item .env.example .env
 ```
 
-| Variable             | Purpose                                                          |
-| -------------------- | ---------------------------------------------------------------- |
-| `POSTGRES_USER`      | Database user                                                    |
-| `POSTGRES_PASSWORD`  | Database password (use URL-safe characters)                      |
-| `POSTGRES_DB`        | Database name                                                    |
-| `POSTGRES_HOST_PORT` | Host port for PostgreSQL (default `5432`)                        |
-| `API_HOST_PORT`      | Host port for direct API access (default `3000`)                 |
-| `WEB_HOST_PORT`      | Host port for the frontend (default `5173`)                      |
-| `WATCH_POLLING`      | `true` enables file polling for hot reload (required on Windows) |
+Then set `BETTER_AUTH_SECRET` to a random value of at least 32 characters (the stack refuses to
+start without it):
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+| Variable                     | Purpose                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| `POSTGRES_USER`              | Database user                                                                  |
+| `POSTGRES_PASSWORD`          | Database password (use URL-safe characters)                                    |
+| `POSTGRES_DB`                | Database name                                                                  |
+| `POSTGRES_HOST_PORT`         | Host port for PostgreSQL (default `5432`)                                      |
+| `API_HOST_PORT`              | Host port for direct API access (default `3000`)                               |
+| `WEB_HOST_PORT`              | Host port for the frontend (default `5173`)                                    |
+| `MAILPIT_UI_HOST_PORT`       | Host port for the local email inbox (default `8025`)                           |
+| `WATCH_POLLING`              | `true` enables file polling for hot reload (required on Windows)               |
+| `BETTER_AUTH_SECRET`         | **Required.** Signs session cookies. Keep it secret, never commit it           |
+| `BETTER_AUTH_URL`            | Public URL of the web app (empty locally = `http://localhost:<WEB_HOST_PORT>`) |
+| `AUTH_TRUSTED_ORIGINS`       | Extra allowed origins, comma-separated (default `https://*.trycloudflare.com`) |
+| `SMTP_HOST`, `SMTP_PORT`     | Outgoing mail server (default: the Mailpit container, `mailpit:1025`)          |
+| `SMTP_SECURE`                | `true` for implicit TLS (port 465)                                             |
+| `SMTP_USER`, `SMTP_PASSWORD` | SMTP credentials (set both or neither)                                         |
+| `MAIL_FROM`                  | Sender of system emails                                                        |
 
 If a default port is already used by another project, change the corresponding `*_HOST_PORT`.
 All ports are bound to `127.0.0.1`, so nothing is reachable from your network.
+
+Outside development, `BETTER_AUTH_URL` must be the real `https` URL (cookies then become
+`Secure`), `AUTH_TRUSTED_ORIGINS` should be emptied, and `AUTH_TRUSTED_PROXIES` must list only
+the real reverse proxies. See [docs/architecture.md](docs/architecture.md#10-authentication-with-better-auth).
 
 The API's `DATABASE_URL` is assembled in `docker-compose.yml`. The web container receives no
 database credentials or secrets. Never prefix secrets with `VITE_`: Vite exposes `VITE_*`
@@ -101,6 +122,37 @@ docker compose up --build -d --renew-anon-volumes
 `GET /api/health` returns `200` with `"status": "ok"` when the API and database are healthy, and
 `503` with `"status": "degraded"` when the database is unreachable (2 s timeout).
 
+## Accounts and organizations
+
+Open http://localhost:5173: without a session you land on **Entrar** (`#/entrar`).
+
+1. **Criar conta** (`#/criar-conta`): name, email and password (8–128 characters). You are signed
+   in right away.
+2. **Configurar negócio** (`#/configurar-negocio`): business name and optional type. This creates
+   your organization with you as owner and opens the dashboard.
+3. **Sair** in the profile menu ends the session on the server.
+4. **Esqueceu a senha?** (`#/esqueci-a-senha`) emails a reset link, valid for 1 hour, that opens
+   `#/redefinir-senha`.
+
+Roles: `owner` and `admin` can update the organization, `member` can only read it. Each request
+is checked on the API against the user's memberships; data from other organizations is never
+returned.
+
+### Local email inbox (Mailpit)
+
+Password-reset emails need an SMTP server. Locally, the optional Mailpit container catches every
+message, so nothing reaches real inboxes. It is not part of the default stack:
+
+```bash
+npm run mail:up      # docker compose --profile mail up -d mailpit
+npm run mail:down    # docker compose --profile mail rm --stop --force mailpit
+```
+
+Open the inbox at **http://localhost:8025**. Only the web UI is published (on `127.0.0.1`); SMTP
+stays on the Compose network. If Mailpit is not running, reset requests still answer normally,
+but the email fails and the API logs `Password reset email could not be delivered` (without the
+link). Start Mailpit and request the link again.
+
 ## Prisma migrations
 
 Prisma commands run inside the API container, where `DATABASE_URL` is available:
@@ -128,8 +180,15 @@ npm install
 npm run lint
 npm run format:check
 npm run typecheck    # also generates the Prisma client
-npm test
+npm test             # API unit tests and web tests (no database needed)
+npm run test:integration
 ```
+
+`test:integration` runs the API against a separate **`velora_test`** database on the Compose
+PostgreSQL (`localhost:${POSTGRES_HOST_PORT}`, credentials from `.env`). The database is created
+and migrated automatically, and its tables are truncated between tests. Your development data is
+never touched; the setup refuses any database whose name does not end in `_test`. Override it
+with `TEST_DATABASE_URL` if needed.
 
 ## Public preview with Cloudflare Quick Tunnel
 
@@ -163,6 +222,9 @@ Notes:
 
 - Vite only accepts the host names `localhost`, IP addresses and `*.trycloudflare.com`
   (`server.allowedHosts`). Other `Host` headers receive `403`.
+- Sign-in works through the tunnel because `AUTH_TRUSTED_ORIGINS` allows
+  `https://*.trycloudflare.com`. Password-reset links open on the address where they were
+  requested.
 - Anyone with the URL can access your local app while the tunnel runs. Share it only with people
   you trust and stop it when you are done. Quick Tunnels have no uptime guarantee and are meant
   for development previews only, not production hosting.
@@ -170,8 +232,8 @@ Notes:
 ## Stopping the environment
 
 ```bash
-docker compose --profile tunnel down    # stop and remove all containers (keeps the database)
-docker compose --profile tunnel down -v # also delete the database volume (irreversible)
+docker compose --profile tunnel --profile mail down    # stop and remove all containers (keeps the database)
+docker compose --profile tunnel --profile mail down -v # also delete the database volume (irreversible)
 ```
 
-`npm run docker:down` stops the regular stack (it does not include the tunnel profile).
+`npm run docker:down` stops the regular stack (it does not include the tunnel or mail profiles).

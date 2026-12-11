@@ -36,6 +36,17 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
       CHOKIDAR_USEPOLLING: ${WATCH_POLLING:-false}
       PRISMA_HIDE_UPDATE_MESSAGE: 'true'
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set in .env}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:${WEB_HOST_PORT:-5173}}
+      AUTH_TRUSTED_ORIGINS: ${AUTH_TRUSTED_ORIGINS-https://*.trycloudflare.com}
+      # Requests reach the API through Vite (and cloudflared): read the client IP behind them.
+      AUTH_TRUSTED_PROXIES: 127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-VELORA <no-reply@velora.local>}
     ports:
       - '127.0.0.1:${API_HOST_PORT:-3000}:3000'
     volumes:
@@ -81,6 +92,14 @@ services:
       retries: 3
       start_period: 30s
       start_interval: 2s
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    profiles: ['mail']
+    restart: unless-stopped
+    ports:
+      # Web inbox only; SMTP (1025) stays on the Compose network for the API.
+      - '127.0.0.1:${MAILPIT_UI_HOST_PORT:-8025}:8025'
 
   tunnel:
     image: cloudflare/cloudflared:2026.12.0

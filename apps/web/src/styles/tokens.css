@@ -36,10 +36,12 @@
   /* Semantic */
   --color-success: #12976a;
   --color-success-soft: #e5f6ef;
+  --color-success-strong: #0b6b4b;
   --color-warning: #e57a2e;
   --color-warning-soft: #fff1e6;
   --color-danger: #e0464e;
   --color-danger-soft: #fdecee;
+  --color-danger-strong: #a3262d;
   --color-info: #3c63dd;
   --color-info-soft: #ebf0ff;
 

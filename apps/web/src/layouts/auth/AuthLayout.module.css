@@ -1,0 +1,165 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(380px, 0.9fr) minmax(0, 1.1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.brandPanel {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-10);
+  height: 100vh;
+  height: 100dvh;
+  padding: var(--space-10) var(--space-12);
+  overflow: hidden;
+  background:
+    radial-gradient(
+      90% 55% at 100% 0%,
+      color-mix(in srgb, var(--color-primary-vibrant) 30%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      120% 45% at 0% 100%,
+      color-mix(in srgb, var(--color-primary-vibrant) 22%, transparent) 0%,
+      transparent 70%
+    ),
+    var(--color-brand-900);
+  color: var(--color-sidebar-text);
+}
+
+.brandLink {
+  align-self: flex-start;
+  border-radius: var(--radius-md);
+}
+
+.pitch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 440px;
+}
+
+.pitchTitle {
+  font-size: var(--text-3xl);
+  font-weight: var(--font-extrabold);
+  color: var(--color-sidebar-text-strong);
+}
+
+.highlights {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.highlight {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.highlightIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-tile-md);
+  height: var(--size-tile-md);
+  flex-shrink: 0;
+  border: 1px solid var(--color-sidebar-border);
+  border-radius: var(--radius-md);
+  background: var(--color-sidebar-hover);
+  color: var(--color-primary-200);
+}
+
+.highlightTitle {
+  display: block;
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  color: var(--color-sidebar-text-strong);
+}
+
+.highlightText {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.legal {
+  font-size: var(--text-xs);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  padding: var(--space-10) var(--space-6);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 460px;
+  padding: var(--space-10);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.mobileBrand {
+  display: none;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-extrabold);
+}
+
+.subtitle {
+  font-size: var(--text-md);
+  color: var(--color-text-muted);
+}
+
+.footer {
+  font-size: var(--text-base);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brandPanel {
+    display: none;
+  }
+
+  .mobileBrand {
+    display: block;
+  }
+}
+
+@media (max-width: 519px) {
+  .main {
+    justify-content: flex-start;
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .card {
+    padding: var(--space-6);
+  }
+}

@@ -1,14 +1,8 @@
 /*
- * Placeholder data for the application shell. Replace with the authenticated user and real
- * notifications once authentication and the notifications module exist.
+ * Placeholder notifications for the application shell (shown labelled as demonstration data).
+ * Replace with real notifications once the notifications module exists.
  */
 import { CalendarPlus, CircleDollarSign, MessageCircle, type LucideIcon } from 'lucide-react';
-
-export interface DemoUser {
-  firstName: string;
-  fullName: string;
-  role: string;
-}
 
 export interface DemoNotification {
   id: string;
@@ -17,12 +11,6 @@ export interface DemoNotification {
   minutesAgo: number;
   icon: LucideIcon;
 }
-
-export const DEMO_USER: DemoUser = {
-  firstName: 'Ana',
-  fullName: 'Ana Ribeiro',
-  role: 'Administradora',
-};
 
 export const DEMO_NOTIFICATIONS: readonly DemoNotification[] = [
   {

@@ -10,6 +10,18 @@
   min-width: 0;
 }
 
+.eyebrow {
+  margin-bottom: var(--space-2);
+  overflow: hidden;
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-primary);
+}
+
 .title {
   font-size: var(--text-3xl);
   font-weight: var(--font-extrabold);

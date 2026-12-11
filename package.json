@@ -16,12 +16,15 @@
     "tunnel:up": "docker compose --profile tunnel up -d tunnel",
     "tunnel:url": "docker compose logs tunnel",
     "tunnel:down": "docker compose --profile tunnel rm --stop --force tunnel",
+    "mail:up": "docker compose --profile mail up -d mailpit",
+    "mail:down": "docker compose --profile mail rm --stop --force mailpit",
     "prisma:generate": "npm run prisma:generate --workspace @velora/api",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm run prisma:generate && npm run typecheck --workspaces",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "test:integration": "npm run test:integration --workspace @velora/api"
   },
   "overrides": {
     "effect": "^3.22.6"

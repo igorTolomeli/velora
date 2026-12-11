@@ -13,6 +13,8 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: apiProxyTarget,
+        // Adds X-Forwarded-For so the API's auth rate limiter sees the client IP.
+        xfwd: true,
       },
     },
     watch: usePolling ? { usePolling: true, interval: 300 } : undefined,

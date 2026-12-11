@@ -1,0 +1,109 @@
+.typeGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text);
+}
+
+.optional {
+  font-weight: var(--font-regular);
+  color: var(--color-text-subtle);
+}
+
+.typeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.typeOption {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.typeOption:hover {
+  border-color: var(--color-primary-200);
+}
+
+.typeOption:has(.typeInput:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.typeOption:has(.typeInput:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.typeInput {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.typeIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-tile-sm);
+  height: var(--size-tile-sm);
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.typeOption:has(.typeInput:checked) .typeIcon {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.typeLabel {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-tight);
+}
+
+.clearType {
+  align-self: flex-start;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-muted);
+  border-radius: var(--radius-sm);
+}
+
+.clearType:hover {
+  color: var(--color-primary);
+}
+
+.typeGroup:disabled .typeOption {
+  cursor: default;
+}
+
+@media (max-width: 379px) {
+  .typeGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

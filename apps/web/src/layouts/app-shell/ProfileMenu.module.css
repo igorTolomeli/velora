@@ -43,7 +43,50 @@
 }
 
 .summary {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   padding: var(--space-2) var(--space-3);
+}
+
+.summary .name,
+.email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.email {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.organization {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-text);
+}
+
+.organizationName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roleTag {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  font-size: var(--text-2xs);
+  color: var(--color-primary);
 }
 
 @media (max-width: 1023px) {

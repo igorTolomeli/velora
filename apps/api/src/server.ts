@@ -1,11 +1,18 @@
 import { createApp } from './app.js';
 import { config } from './config/index.js';
+import { createAuth } from './modules/auth/auth.js';
 import { checkDatabaseConnection, prisma } from './shared/database/prisma.js';
 import { describeError, logger } from './shared/logger.js';
+import { createMailer } from './shared/mail/mailer.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
-const app = createApp({ checkDatabase: checkDatabaseConnection });
+const auth = createAuth({ prisma, config: config.auth, mailer: createMailer(config.mail) });
+const app = createApp({ checkDatabase: checkDatabaseConnection, accounts: { auth, prisma } });
+
+if (!config.mail.smtp) {
+  logger.warn('SMTP_HOST is not set: password recovery emails cannot be delivered');
+}
 
 const server = app.listen(config.port, () => {
   logger.info(`API listening on port ${config.port}`, { nodeEnv: config.nodeEnv });
