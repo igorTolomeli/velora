@@ -21,8 +21,8 @@ interface MetricCardProps {
 }
 
 export function MetricCard({ metric }: MetricCardProps) {
-  const { label, value, format, trend, tone, icon: Icon, series } = metric;
-  const TrendIcon = trend.direction === 'up' ? TrendingUp : TrendingDown;
+  const { label, value, format, trend, caption, tone, icon: Icon, series } = metric;
+  const TrendIcon = trend?.direction === 'down' ? TrendingDown : TrendingUp;
 
   return (
     <article className={`${styles.card} ${toneClassName(tone)}`}>
@@ -30,17 +30,20 @@ export function MetricCard({ metric }: MetricCardProps) {
         <span className={`tone-tile ${styles.icon}`} aria-hidden="true">
           <Icon size={20} />
         </span>
-        <span className={styles.trend} data-direction={trend.direction}>
-          <TrendIcon size={14} aria-hidden="true" />
-          {trend.label}
-          <span className="sr-only"> em relação ao período anterior</span>
-        </span>
+        {trend && (
+          <span className={styles.trend} data-direction={trend.direction}>
+            <TrendIcon size={14} aria-hidden="true" />
+            {trend.label}
+            <span className="sr-only"> em relação ao período anterior</span>
+          </span>
+        )}
       </div>
       <div className={styles.body}>
         <h3 className={styles.label}>{label}</h3>
         <p className={styles.value}>{formatMetricValue(value, format)}</p>
+        {caption && <p className={styles.caption}>{caption}</p>}
       </div>
-      <Sparkline values={series} className={styles.sparkline} />
+      {series && <Sparkline values={series} className={styles.sparkline} />}
     </article>
   );
 }

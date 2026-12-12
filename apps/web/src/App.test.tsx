@@ -65,16 +65,40 @@ describe('protected routes', () => {
 });
 
 describe('dashboard', () => {
-  it('shows the signed-in user, the active organization and the demo-data notice', async () => {
-    mockApi({ 'GET /api/me': SIGNED_IN });
+  it('shows the signed-in user, real metrics and flags only the revenue chart as illustrative', async () => {
+    mockApi({
+      'GET /api/me': SIGNED_IN,
+      'GET /api/dashboard/summary': () =>
+        json(200, {
+          summary: {
+            timezone: 'America/Sao_Paulo',
+            metrics: {
+              totalCustomers: 3,
+              appointmentsToday: 2,
+              upcomingWeek: 5,
+              appointmentsThisMonth: 7,
+              assistantBookingsThisMonth: 1,
+              pendingHandoffs: 1,
+            },
+            upcoming: [],
+            recentActivity: [],
+          },
+        }),
+    });
     const { user } = renderAt('#/');
 
     expect(await screen.findByRole('heading', { name: 'Olá, Maria!' })).toBeVisible();
     expect(screen.getByText(ORGANIZATION.name)).toBeVisible();
+    const metrics = await screen.findByRole('region', { name: 'Indicadores principais' });
+    expect(within(metrics).getByText('Clientes cadastrados').nextSibling).toHaveTextContent('3');
+    expect(within(metrics).getByText('5 agendamentos nos próximos 7 dias')).toBeVisible();
+    expect(within(metrics).getByText('1 conversa aguarda a equipe')).toBeVisible();
+    expect(screen.getByText('Nenhum agendamento futuro')).toBeVisible();
+    expect(screen.getByText('Nenhuma atividade ainda')).toBeVisible();
     expect(screen.getByLabelText('Aviso sobre dados de demonstração')).toHaveTextContent(
       'não representam Clínica Bem-Estar',
     );
-    expect(screen.queryByText(/Ana Ribeiro/)).toBeNull();
+    expect(screen.queryByText(/Ana Ribeiro|Mariana Costa|Avaliação média/)).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Menu do perfil de Maria Souza' }));
     const menu = document.getElementById('profile-menu');

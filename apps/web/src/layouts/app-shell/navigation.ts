@@ -46,7 +46,7 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   {
     path: '/atendimento',
     label: 'Atendimento',
-    description: 'Conversas com clientes no WhatsApp com apoio de IA.',
+    description: 'Atendimento de clientes com assistente de IA.',
     icon: MessagesSquare,
   },
   {

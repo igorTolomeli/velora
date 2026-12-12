@@ -68,6 +68,11 @@
   white-space: nowrap;
 }
 
+.caption {
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
 .sparkline {
   margin: 0 calc(-1 * var(--space-1));
   width: calc(100% + 2 * var(--space-1));

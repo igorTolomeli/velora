@@ -1,10 +1,7 @@
 import { ArrowRight, Bot, Sparkles } from 'lucide-react';
-import { useComingSoon } from '../../../shared/toast/useToast';
 import styles from './AIHighlightCard.module.css';
 
 export function AIHighlightCard() {
-  const comingSoon = useComingSoon();
-
   return (
     <section className={styles.card} aria-labelledby="ai-highlight-title">
       <span className={styles.glow} aria-hidden="true" />
@@ -19,7 +16,7 @@ export function AIHighlightCard() {
         Automatize seu atendimento com IA
       </h2>
       <p className={styles.description}>
-        Responda clientes, agende horários e muito mais, 24h por dia.
+        O assistente responde dúvidas sobre seus serviços e agenda horários livres da sua agenda.
       </p>
 
       <div className={styles.preview} aria-hidden="true">
@@ -30,14 +27,10 @@ export function AIHighlightCard() {
         </p>
       </div>
 
-      <button
-        type="button"
-        className={`button button--light ${styles.cta}`}
-        onClick={() => comingSoon('Atendimento com IA')}
-      >
-        Conhecer recursos
+      <a href="#/atendimento" className={`button button--light ${styles.cta}`}>
+        Testar o assistente
         <ArrowRight size={18} aria-hidden="true" />
-      </button>
+      </a>
     </section>
   );
 }

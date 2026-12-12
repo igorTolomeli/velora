@@ -41,7 +41,7 @@ export function GrowthChart({ data }: GrowthChartProps) {
     <Card
       title="Seu crescimento em foco"
       subtitle="Acompanhe o desempenho do seu negócio nos últimos meses."
-      actions={<StatusBadge tone="primary" label="Faturamento mensal" withDot />}
+      actions={<StatusBadge tone="warning" label="Exemplo ilustrativo" withDot />}
       className={styles.card}
     >
       {current && (

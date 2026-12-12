@@ -15,7 +15,13 @@ export interface MemberOrganization {
   name: string;
   slug: string;
   type: OrganizationType | null;
+  /** IANA time zone of the business; agenda times are shown in it. */
+  timezone: string;
   role: Role;
+}
+
+export function canManageBusiness(role: Role): boolean {
+  return role === 'owner' || role === 'admin';
 }
 
 export interface MeResponse {

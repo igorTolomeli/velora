@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { PageErrorBoundary } from './components/PageErrorBoundary';
 import { AppLayout } from './layouts/app-shell/AppLayout';
 import { DASHBOARD_PATH, findNavigationItem } from './layouts/app-shell/navigation';
 import { AppSplash, SessionErrorScreen } from './layouts/auth/SessionScreens';
@@ -11,6 +12,10 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { OnboardingPage } from './pages/auth/OnboardingPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { AgendaPage } from './pages/business/AgendaPage';
+import { AssistantPage } from './pages/business/AssistantPage';
+import { CustomersPage } from './pages/business/CustomersPage';
+import { SettingsPage } from './pages/business/SettingsPage';
 import { ComingSoonPage } from './pages/ComingSoonPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { replaceHashPath, useHashLocation } from './shared/navigation/useHashPath';
@@ -61,17 +66,29 @@ function AppRoutes() {
   }
 }
 
+const BUSINESS_PAGES: Record<string, () => ReactNode> = {
+  '/agenda': () => <AgendaPage />,
+  '/clientes': () => <CustomersPage />,
+  '/atendimento': () => <AssistantPage />,
+  '/configuracoes': () => <SettingsPage />,
+};
+
 function AppShell({ path }: { path: string }) {
   const navigationItem = findNavigationItem(path);
   const activePath = navigationItem?.path ?? DASHBOARD_PATH;
+  const renderPage = BUSINESS_PAGES[activePath];
 
   return (
     <AppLayout activePath={activePath}>
-      {navigationItem && navigationItem.path !== DASHBOARD_PATH ? (
-        <ComingSoonPage key={navigationItem.path} item={navigationItem} />
-      ) : (
-        <DashboardPage />
-      )}
+      <PageErrorBoundary key={activePath}>
+        {renderPage ? (
+          renderPage()
+        ) : navigationItem && navigationItem.path !== DASHBOARD_PATH ? (
+          <ComingSoonPage item={navigationItem} />
+        ) : (
+          <DashboardPage />
+        )}
+      </PageErrorBoundary>
     </AppLayout>
   );
 }

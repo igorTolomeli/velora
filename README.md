@@ -3,11 +3,19 @@
 Multi-tenant SaaS platform for independent professionals and small service businesses
 (physiotherapists, aesthetic professionals and other appointment-based services).
 
-This repository currently contains the platform foundation (project structure, tooling, Docker
-environment, optional public preview tunnel) plus **authentication, organization onboarding and
-multi-tenant access control** (Better Auth with email and password). Business modules (customers,
-scheduling, finance, WhatsApp) are not implemented yet: the dashboard figures are demonstration
-data and are labelled as such.
+This repository contains the platform foundation (project structure, tooling, Docker environment,
+optional public preview tunnel), **authentication, organization onboarding and multi-tenant access
+control** (Better Auth with email and password) and the first functional MVP:
+
+- **Clientes**: customer records (name, phone, email, administrative notes) and appointment history.
+- **Configurações**: services (duration, price, locations), locations and weekly business hours.
+- **Agenda**: week view, booking from real availability, confirm, complete, reschedule and cancel.
+- **Atendimento IA**: a chat simulator backed by an OpenAI model that answers questions about
+  services and books appointments through the API.
+- **Dashboard**: indicators, upcoming appointments and recent activity from real data.
+
+Finance, reports and the WhatsApp integration are not implemented. The dashboard revenue chart is
+illustrative and labelled as such.
 
 ## Architecture
 
@@ -64,23 +72,28 @@ start without it):
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
 
-| Variable                     | Purpose                                                                        |
-| ---------------------------- | ------------------------------------------------------------------------------ |
-| `POSTGRES_USER`              | Database user                                                                  |
-| `POSTGRES_PASSWORD`          | Database password (use URL-safe characters)                                    |
-| `POSTGRES_DB`                | Database name                                                                  |
-| `POSTGRES_HOST_PORT`         | Host port for PostgreSQL (default `5432`)                                      |
-| `API_HOST_PORT`              | Host port for direct API access (default `3000`)                               |
-| `WEB_HOST_PORT`              | Host port for the frontend (default `5173`)                                    |
-| `MAILPIT_UI_HOST_PORT`       | Host port for the local email inbox (default `8025`)                           |
-| `WATCH_POLLING`              | `true` enables file polling for hot reload (required on Windows)               |
-| `BETTER_AUTH_SECRET`         | **Required.** Signs session cookies. Keep it secret, never commit it           |
-| `BETTER_AUTH_URL`            | Public URL of the web app (empty locally = `http://localhost:<WEB_HOST_PORT>`) |
-| `AUTH_TRUSTED_ORIGINS`       | Extra allowed origins, comma-separated (default `https://*.trycloudflare.com`) |
-| `SMTP_HOST`, `SMTP_PORT`     | Outgoing mail server (default: the Mailpit container, `mailpit:1025`)          |
-| `SMTP_SECURE`                | `true` for implicit TLS (port 465)                                             |
-| `SMTP_USER`, `SMTP_PASSWORD` | SMTP credentials (set both or neither)                                         |
-| `MAIL_FROM`                  | Sender of system emails                                                        |
+| Variable                       | Purpose                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_USER`                | Database user                                                                                           |
+| `POSTGRES_PASSWORD`            | Database password (use URL-safe characters)                                                             |
+| `POSTGRES_DB`                  | Database name                                                                                           |
+| `POSTGRES_HOST_PORT`           | Host port for PostgreSQL (default `5432`)                                                               |
+| `API_HOST_PORT`                | Host port for direct API access (default `3000`)                                                        |
+| `WEB_HOST_PORT`                | Host port for the frontend (default `5173`)                                                             |
+| `MAILPIT_UI_HOST_PORT`         | Host port for the local email inbox (default `8025`)                                                    |
+| `WATCH_POLLING`                | `true` enables file polling for hot reload (required on Windows)                                        |
+| `BETTER_AUTH_SECRET`           | **Required.** Signs session cookies. Keep it secret, never commit it                                    |
+| `BETTER_AUTH_URL`              | Public URL of the web app (empty locally = `http://localhost:<WEB_HOST_PORT>`)                          |
+| `AUTH_TRUSTED_ORIGINS`         | Extra allowed origins, comma-separated (default `https://*.trycloudflare.com`)                          |
+| `SMTP_HOST`, `SMTP_PORT`       | Outgoing mail server (default: the Mailpit container, `mailpit:1025`)                                   |
+| `SMTP_SECURE`                  | `true` for implicit TLS (port 465)                                                                      |
+| `SMTP_USER`, `SMTP_PASSWORD`   | SMTP credentials (set both or neither)                                                                  |
+| `MAIL_FROM`                    | Sender of system emails                                                                                 |
+| `OPENAI_API_KEY`               | Enables the AI assistant (server-side only). Empty = assistant disabled                                 |
+| `OPENAI_MODEL`                 | Model used by the assistant (default `gpt-6.1-terra`)                                                   |
+| `OPENAI_TIMEOUT_MS`            | Provider request timeout (default `45000`)                                                              |
+| `OPENAI_MAX_COMPLETION_TOKENS` | Cap per model response, including reasoning tokens (default `3000`)                                     |
+| `OPENAI_REASONING_EFFORT`      | `none` (default; required by `gpt-6.1-terra` with tools), `minimal`, `low`, `medium`, `high`, or `omit` |
 
 If a default port is already used by another project, change the corresponding `*_HOST_PORT`.
 All ports are bound to `127.0.0.1`, so nothing is reachable from your network.
@@ -137,6 +150,63 @@ Open http://localhost:5173: without a session you land on **Entrar** (`#/entrar`
 Roles: `owner` and `admin` can update the organization, `member` can only read it. Each request
 is checked on the API against the user's memberships; data from other organizations is never
 returned.
+
+## Business modules
+
+Suggested first run after onboarding:
+
+1. **Configurações → Locais**: add where you work (studio, home visits…).
+2. **Configurações → Serviços**: add services with duration, price and the locations that offer
+   them. Only active services at active locations can be booked.
+3. **Configurações → Horário de atendimento**: set weekly hours (up to two intervals per day in
+   the UI) in the organization time zone (default `America/Sao_Paulo`).
+4. **Clientes**: add customers, or let the assistant register them while booking.
+5. **Agenda → Novo agendamento**: pick customer, service and location; the free times come from
+   the API.
+
+Only owners and admins can change services, locations and hours. Every member can manage
+customers, appointments and conversations.
+
+Scheduling rules (enforced by the API and the database, not only the UI):
+
+- One agenda per organization (single professional): appointments cannot overlap, regardless of
+  location. PostgreSQL rejects overlapping non-cancelled appointments with an exclusion
+  constraint, so two simultaneous bookings for the same time cannot both succeed.
+- An appointment must fit entirely inside one business-hours interval, start in the future and be
+  in whole minutes. Offered slots use 30-minute steps and start at least 60 minutes from now; the
+  assistant can only book times it offered.
+- Status flow: `pendente → confirmado → concluído`, or `cancelado`. Cancelled and completed
+  appointments cannot be changed. Cancelling frees the time.
+- The booking dialog opens on the first day with free times and explains closed days.
+- **Recurring sessions** (optional, "Repetir em vários dias"): pick weekdays, a time (any minute,
+  as long as it fits the business hours), a start date, optional sessions per month (spread
+  evenly, alternating the chosen weekdays; months count from the start date) and a limit in
+  months and/or total sessions (max 12 months, 100 sessions). "Ver datas" lists every date as
+  free, taken, outside business hours or past; only the dates kept checked are booked. Each date
+  is booked on its own, so a date taken in the meantime is skipped and reported instead of
+  blocking the rest. Without recurrence the dialog books a single appointment as before.
+
+### AI customer service (Atendimento IA)
+
+Set `OPENAI_API_KEY` in `.env` and restart the API (`docker compose up -d api`). The API log says
+whether the assistant is enabled. Without a key, the simulator shows that the assistant is not
+configured and does not send messages.
+
+In **Atendimento → Nova simulação** you play the customer. The assistant:
+
+- answers only with services, prices, durations and free times returned by the API tools
+  (`get_services`, `get_service_details`, `get_available_slots`); it never invents them;
+- collects the customer's name and phone, repeats the booking details and only books after an
+  explicit confirmation (`create_appointment`); it only reports success after the API stored it;
+- does not diagnose, prescribe or give treatment advice, and hands the conversation to the team
+  (`request_human_handoff`) when asked or when it cannot help. Handed-off conversations show
+  **Aguardando equipe**; new messages are stored without an automatic reply until someone clicks
+  **Devolver para a IA**.
+
+The model never touches the database and never chooses the organization: tools run on the API
+with the organization of the signed-in user. Bookings created by the assistant appear in the
+agenda with a robot icon and on the dashboard. Requests to OpenAI use `store: false`; only error
+types are logged, never message content.
 
 ### Local email inbox (Mailpit)
 

@@ -20,6 +20,18 @@
   transform: translateY(1px);
 }
 
+/* Busy submit buttons keep their own, stronger look (see SubmitButton). */
+.button:disabled:not([aria-busy]) {
+  opacity: 0.5;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.button--primary:disabled:not([aria-busy]):hover {
+  background: var(--color-primary);
+}
+
 .button--primary {
   background: var(--color-primary);
   color: var(--color-surface);

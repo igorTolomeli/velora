@@ -26,15 +26,72 @@ enum OrganizationType {
   @@map("organization_type")
 }
 
+enum LocationType {
+  CLINIC
+  HOME_VISIT
+  OTHER
+
+  @@map("location_type")
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+
+  @@map("appointment_status")
+}
+
+enum AppointmentSource {
+  STAFF
+  AI_ASSISTANT
+
+  @@map("appointment_source")
+}
+
+enum ConversationChannel {
+  SIMULATOR
+  WHATSAPP
+
+  @@map("conversation_channel")
+}
+
+enum ConversationStatus {
+  OPEN
+  HANDOFF
+  CLOSED
+
+  @@map("conversation_status")
+}
+
+enum MessageRole {
+  CUSTOMER
+  ASSISTANT
+  TOOL
+
+  @@map("message_role")
+}
+
 model Organization {
   id             String                   @id @default(uuid(7)) @db.Uuid
   name           String                   @db.VarChar(120)
   slug           String                   @unique @db.VarChar(63)
   type           OrganizationType?
+  /// IANA time zone used for business hours and for showing appointment times.
+  timezone       String                   @default("America/Sao_Paulo") @db.VarChar(64)
   createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
   memberships    OrganizationMembership[]
   activeSessions Session[]
+  customers      Customer[]
+  services       Service[]
+  locations      Location[]
+  serviceLinks   ServiceLocation[]
+  businessHours  BusinessHours[]
+  appointments   Appointment[]
+  conversations  Conversation[]
+  messages       ConversationMessage[]
 
   @@map("organizations")
 }
@@ -125,4 +182,173 @@ model Verification {
 
   @@index([identifier])
   @@map("verifications")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Business data. Every table carries organization_id. Relations between business tables use
+// composite keys (organization_id, id), so the database itself rejects links across tenants.
+// ---------------------------------------------------------------------------------------------
+
+/// Administrative contact data only: no clinical records, diagnoses or health information.
+model Customer {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  fullName       String         @map("full_name") @db.VarChar(120)
+  /// Normalized to `+<digits>` by the application; unique per organization.
+  phone          String         @db.VarChar(20)
+  email          String?        @db.VarChar(254)
+  notes          String?        @db.VarChar(1000)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  appointments   Appointment[]
+  conversations  Conversation[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, phone])
+  @@index([organizationId, fullName])
+  @@map("customers")
+}
+
+model Service {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  organizationId  String            @map("organization_id") @db.Uuid
+  name            String            @db.VarChar(120)
+  description     String?           @db.VarChar(1000)
+  durationMinutes Int               @map("duration_minutes")
+  /// Price in cents (BRL).
+  priceCents      Int               @map("price_cents")
+  active          Boolean           @default(true)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locations       ServiceLocation[]
+  appointments    Appointment[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, name])
+  @@map("services")
+}
+
+model Location {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  name           String            @db.VarChar(120)
+  address        String?           @db.VarChar(300)
+  type           LocationType
+  active         Boolean           @default(true)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  services       ServiceLocation[]
+  appointments   Appointment[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, name])
+  @@map("locations")
+}
+
+/// Where a service is offered. A service is bookable only at its linked, active locations.
+model ServiceLocation {
+  organizationId String       @map("organization_id") @db.Uuid
+  serviceId      String       @map("service_id") @db.Uuid
+  locationId     String       @map("location_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service        Service      @relation(fields: [organizationId, serviceId], references: [organizationId, id], onDelete: Cascade)
+  location       Location     @relation(fields: [organizationId, locationId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([serviceId, locationId])
+  @@index([organizationId, locationId])
+  @@map("service_locations")
+}
+
+/// Weekly opening interval in the organization's time zone. A day may have several intervals.
+model BusinessHours {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  /// 0 = Sunday … 6 = Saturday.
+  weekday        Int          @db.SmallInt
+  /// Minutes after local midnight; `endMinute` is exclusive.
+  startMinute    Int          @map("start_minute") @db.SmallInt
+  endMinute      Int          @map("end_minute") @db.SmallInt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, weekday])
+  @@map("business_hours")
+}
+
+/// Non-cancelled appointments of one organization never overlap: enforced by the
+/// `appointments_no_overlap` exclusion constraint (see the migration), not only by the API.
+model Appointment {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  customerId     String            @map("customer_id") @db.Uuid
+  serviceId      String            @map("service_id") @db.Uuid
+  locationId     String            @map("location_id") @db.Uuid
+  startsAt       DateTime          @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime          @map("ends_at") @db.Timestamptz(3)
+  status         AppointmentStatus @default(CONFIRMED)
+  source         AppointmentSource @default(STAFF)
+  notes          String?           @db.VarChar(1000)
+  conversationId String?           @map("conversation_id") @db.Uuid
+  cancelledAt    DateTime?         @map("cancelled_at") @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer       Customer          @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: NoAction)
+  service        Service           @relation(fields: [organizationId, serviceId], references: [organizationId, id], onDelete: NoAction)
+  location       Location          @relation(fields: [organizationId, locationId], references: [organizationId, id], onDelete: NoAction)
+  conversation   Conversation?     @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, startsAt])
+  @@index([organizationId, customerId])
+  @@index([conversationId])
+  @@map("appointments")
+}
+
+/// A customer-service thread. `channel` lets WhatsApp reuse the same conversation and assistant.
+model Conversation {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  organizationId String                @map("organization_id") @db.Uuid
+  channel        ConversationChannel   @default(SIMULATOR)
+  status         ConversationStatus    @default(OPEN)
+  /// Set by the assistant's `find_or_create_customer` tool; checked against the organization.
+  customerId     String?               @map("customer_id") @db.Uuid
+  /// Display label for the inbox (e.g. "Cliente simulado 3"); not personal data.
+  title          String                @db.VarChar(120)
+  handoffReason  String?               @map("handoff_reason") @db.VarChar(300)
+  /// Slots the backend offered in this conversation; bookings must pick one of them.
+  offeredSlots   Json                  @default("[]") @map("offered_slots")
+  lastMessageAt  DateTime              @default(now()) @map("last_message_at") @db.Timestamptz(3)
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer       Customer?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  messages       ConversationMessage[]
+  appointments   Appointment[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, lastMessageAt])
+  @@index([customerId])
+  @@map("conversations")
+}
+
+/// CUSTOMER/ASSISTANT rows hold the visible text. ASSISTANT rows may also hold the model's tool
+/// calls, and TOOL rows hold compact tool results, so the conversation can be replayed to the model.
+model ConversationMessage {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  role           MessageRole
+  content        String       @db.VarChar(8000)
+  toolCalls      Json?        @map("tool_calls")
+  toolCallId     String?      @map("tool_call_id") @db.VarChar(100)
+  toolName       String?      @map("tool_name") @db.VarChar(64)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversation   Conversation @relation(fields: [organizationId, conversationId], references: [organizationId, id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([organizationId])
+  @@map("conversation_messages")
 }

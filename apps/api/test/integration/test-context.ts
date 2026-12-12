@@ -5,6 +5,7 @@ import { inject } from 'vitest';
 import { createApp } from '../../src/app.js';
 import type { AuthConfig } from '../../src/config/env.js';
 import { PrismaClient } from '../../src/generated/prisma/client.js';
+import type { ChatModel } from '../../src/modules/assistant/chat-model.js';
 import { createAuth, type Auth } from '../../src/modules/auth/auth.js';
 import type { Mailer, MailMessage } from '../../src/shared/mail/mailer.js';
 
@@ -22,7 +23,14 @@ export interface TestContext {
   close(): Promise<void>;
 }
 
-export function createTestContext(overrides: Partial<AuthConfig> = {}): TestContext {
+export interface TestContextOptions {
+  chatModel?: ChatModel | null;
+}
+
+export function createTestContext(
+  overrides: Partial<AuthConfig> = {},
+  options: TestContextOptions = {},
+): TestContext {
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: inject('testDatabaseUrl') }),
   });
@@ -50,7 +58,10 @@ export function createTestContext(overrides: Partial<AuthConfig> = {}): TestCont
       ...overrides,
     },
   });
-  const app = createApp({ checkDatabase: async () => undefined, accounts: { auth, prisma } });
+  const app = createApp({
+    checkDatabase: async () => undefined,
+    accounts: { auth, prisma, chatModel: options.chatModel ?? null },
+  });
 
   return {
     prisma,
@@ -61,7 +72,7 @@ export function createTestContext(overrides: Partial<AuthConfig> = {}): TestCont
     async resetDatabase() {
       outbox.length = 0;
       await prisma.$executeRawUnsafe(
-        'TRUNCATE TABLE organization_memberships, sessions, accounts, verifications, organizations, users CASCADE',
+        'TRUNCATE TABLE conversation_messages, appointments, conversations, business_hours, service_locations, services, locations, customers, organization_memberships, sessions, accounts, verifications, organizations, users CASCADE',
       );
     },
     close: () => prisma.$disconnect(),

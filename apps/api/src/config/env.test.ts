@@ -19,6 +19,13 @@ describe('loadConfig', () => {
         rateLimitEnabled: true,
       },
       mail: { from: 'VELORA <no-reply@velora.local>', smtp: null },
+      assistant: {
+        apiKey: null,
+        model: 'gpt-6.1-terra',
+        timeoutMs: 45_000,
+        maxCompletionTokens: 3000,
+        reasoningEffort: 'none',
+      },
     });
   });
 
@@ -103,6 +110,44 @@ describe('loadConfig', () => {
     it('rejects invalid boolean flags', () => {
       expect(() => loadConfig({ ...REQUIRED, AUTH_RATE_LIMIT_ENABLED: 'yes' })).toThrow(
         'AUTH_RATE_LIMIT_ENABLED',
+      );
+    });
+  });
+
+  describe('assistant', () => {
+    it('parses the OpenAI settings', () => {
+      const { assistant } = loadConfig({
+        ...REQUIRED,
+        OPENAI_API_KEY: ' sk-test-key ',
+        OPENAI_MODEL: 'gpt-5',
+        OPENAI_TIMEOUT_MS: '20000',
+        OPENAI_MAX_COMPLETION_TOKENS: '1500',
+        OPENAI_REASONING_EFFORT: 'medium',
+      });
+      expect(assistant).toEqual({
+        apiKey: 'sk-test-key',
+        model: 'gpt-5',
+        timeoutMs: 20_000,
+        maxCompletionTokens: 1500,
+        reasoningEffort: 'medium',
+      });
+    });
+
+    it('sends "none" literally and leaves the parameter out with "omit"', () => {
+      expect(
+        loadConfig({ ...REQUIRED, OPENAI_REASONING_EFFORT: 'none' }).assistant.reasoningEffort,
+      ).toBe('none');
+      expect(
+        loadConfig({ ...REQUIRED, OPENAI_REASONING_EFFORT: 'omit' }).assistant.reasoningEffort,
+      ).toBeNull();
+    });
+
+    it('rejects invalid values', () => {
+      expect(() => loadConfig({ ...REQUIRED, OPENAI_TIMEOUT_MS: '10' })).toThrow(
+        'OPENAI_TIMEOUT_MS',
+      );
+      expect(() => loadConfig({ ...REQUIRED, OPENAI_REASONING_EFFORT: 'turbo' })).toThrow(
+        'OPENAI_REASONING_EFFORT',
       );
     });
   });

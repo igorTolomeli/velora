@@ -46,6 +46,7 @@ describe('onboarding', () => {
       name: 'Clínica Bem-Estar',
       slug: 'clinica-bem-estar',
       type: 'health_wellness',
+      timezone: 'America/Sao_Paulo',
       role: 'owner',
     });
 

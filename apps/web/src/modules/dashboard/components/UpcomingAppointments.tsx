@@ -1,18 +1,18 @@
-import { ArrowRight, CalendarDays, Clock, Ellipsis } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronRight, Clock } from 'lucide-react';
 import { Avatar } from '../../../components/Avatar';
 import { Card } from '../../../components/Card';
+import { EmptyState } from '../../../components/EmptyState';
 import { StatusBadge } from '../../../components/StatusBadge';
-import { useComingSoon } from '../../../shared/toast/useToast';
-import { APPOINTMENT_STATUS, type Appointment } from '../dashboard.types';
+import { formatTime, relativeDayLabel } from '../../../shared/datetime';
+import { APPOINTMENT_STATUS_META, type Appointment } from '../../business/business.types';
 import styles from './UpcomingAppointments.module.css';
 
 interface UpcomingAppointmentsProps {
   appointments: readonly Appointment[];
+  timezone: string;
 }
 
-export function UpcomingAppointments({ appointments }: UpcomingAppointmentsProps) {
-  const comingSoon = useComingSoon();
-
+export function UpcomingAppointments({ appointments, timezone }: UpcomingAppointmentsProps) {
   return (
     <Card
       title="Próximos agendamentos"
@@ -23,43 +23,51 @@ export function UpcomingAppointments({ appointments }: UpcomingAppointmentsProps
         </a>
       }
     >
-      <ul className={styles.list}>
-        {appointments.map((appointment) => {
-          const status = APPOINTMENT_STATUS[appointment.status];
-          return (
-            <li key={appointment.id} className={styles.item}>
-              <div className={styles.person}>
-                <Avatar name={appointment.customerName} tone={appointment.tone} />
-                <div className={styles.personText}>
-                  <p className={styles.name}>{appointment.customerName}</p>
-                  <p className={styles.service}>{appointment.serviceName}</p>
+      {appointments.length === 0 ? (
+        <EmptyState
+          compact
+          icon={CalendarDays}
+          title="Nenhum agendamento futuro"
+          description="Os próximos atendimentos aparecem aqui assim que forem marcados."
+        />
+      ) : (
+        <ul className={styles.list}>
+          {appointments.map((appointment) => {
+            const status = APPOINTMENT_STATUS_META[appointment.status];
+            return (
+              <li key={appointment.id} className={styles.item}>
+                <div className={styles.person}>
+                  <Avatar name={appointment.customer.fullName} />
+                  <div className={styles.personText}>
+                    <p className={styles.name}>{appointment.customer.fullName}</p>
+                    <p className={styles.service}>{appointment.service.name}</p>
+                  </div>
                 </div>
-              </div>
-              <p className={styles.when}>
-                <span className={styles.whenPart}>
-                  <CalendarDays size={16} aria-hidden="true" />
-                  {appointment.dayLabel}
-                </span>
-                <span className={styles.whenPart}>
-                  <Clock size={16} aria-hidden="true" />
-                  {appointment.time}
-                </span>
-              </p>
-              <div className={styles.status}>
-                <StatusBadge tone={status.tone} label={status.label} withDot />
-              </div>
-              <button
-                type="button"
-                className={`icon-button ${styles.actions}`}
-                aria-label={`Ações do agendamento de ${appointment.customerName}`}
-                onClick={() => comingSoon('Ações de agendamento')}
-              >
-                <Ellipsis size={20} aria-hidden="true" />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                <p className={styles.when}>
+                  <span className={styles.whenPart}>
+                    <CalendarDays size={16} aria-hidden="true" />
+                    {relativeDayLabel(appointment.startsAt, timezone)}
+                  </span>
+                  <span className={styles.whenPart}>
+                    <Clock size={16} aria-hidden="true" />
+                    {formatTime(appointment.startsAt, timezone)}
+                  </span>
+                </p>
+                <div className={styles.status}>
+                  <StatusBadge tone={status.tone} label={status.label} withDot />
+                </div>
+                <a
+                  href="#/agenda"
+                  className={`icon-button ${styles.actions}`}
+                  aria-label={`Abrir agendamento de ${appointment.customer.fullName} na agenda`}
+                >
+                  <ChevronRight size={20} aria-hidden="true" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Card>
   );
 }

@@ -37,5 +37,7 @@ export interface MemberOrganization {
   name: string;
   slug: string;
   type: OrganizationType | null;
+  /** IANA time zone of the business (business hours, agenda, assistant). */
+  timezone: string;
   role: Role;
 }

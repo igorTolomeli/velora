@@ -27,12 +27,29 @@ export interface MailConfig {
   smtp: SmtpConfig | null;
 }
 
+export const REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high'] as const;
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
+
+export interface AssistantConfig {
+  /** `null` when OPENAI_API_KEY is not set: the assistant is then reported as not configured. */
+  apiKey: string | null;
+  model: string;
+  timeoutMs: number;
+  maxCompletionTokens: number;
+  /**
+   * Sent as `reasoning_effort`. Newer models reject function tools on Chat Completions unless it
+   * is `'none'`. `null` (`OPENAI_REASONING_EFFORT=omit`) leaves it out for non-reasoning models.
+   */
+  reasoningEffort: ReasoningEffort | null;
+}
+
 export interface AppConfig {
   nodeEnv: NodeEnv;
   port: number;
   databaseUrl: string;
   auth: AuthConfig;
   mail: MailConfig;
+  assistant: AssistantConfig;
 }
 
 const DEFAULT_PORT = 3000;
@@ -149,6 +166,66 @@ function parseMailConfig(source: NodeJS.ProcessEnv): MailConfig {
   };
 }
 
+const DEFAULT_OPENAI_MODEL = 'gpt-6.1-terra';
+const DEFAULT_OPENAI_TIMEOUT_MS = 45_000;
+const DEFAULT_OPENAI_MAX_COMPLETION_TOKENS = 3000;
+const DEFAULT_REASONING_EFFORT: ReasoningEffort = 'none';
+
+function parseIntegerInRange(
+  name: string,
+  value: string | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  if (isBlank(value)) {
+    return fallback;
+  }
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
+    throw new Error(`Invalid ${name} "${value}". Expected an integer between ${min} and ${max}.`);
+  }
+  return parsed;
+}
+
+function parseReasoningEffort(value: string | undefined): ReasoningEffort | null {
+  if (isBlank(value)) {
+    return DEFAULT_REASONING_EFFORT;
+  }
+  if (value === 'omit') {
+    return null;
+  }
+  if (!(REASONING_EFFORTS as readonly string[]).includes(value)) {
+    throw new Error(
+      `Invalid OPENAI_REASONING_EFFORT "${value}". Expected one of: ${REASONING_EFFORTS.join(', ')}, omit.`,
+    );
+  }
+  return value as ReasoningEffort;
+}
+
+function parseAssistantConfig(source: NodeJS.ProcessEnv): AssistantConfig {
+  const apiKey = source.OPENAI_API_KEY;
+  return {
+    apiKey: isBlank(apiKey) ? null : apiKey.trim(),
+    model: isBlank(source.OPENAI_MODEL) ? DEFAULT_OPENAI_MODEL : source.OPENAI_MODEL.trim(),
+    timeoutMs: parseIntegerInRange(
+      'OPENAI_TIMEOUT_MS',
+      source.OPENAI_TIMEOUT_MS,
+      DEFAULT_OPENAI_TIMEOUT_MS,
+      1000,
+      300_000,
+    ),
+    maxCompletionTokens: parseIntegerInRange(
+      'OPENAI_MAX_COMPLETION_TOKENS',
+      source.OPENAI_MAX_COMPLETION_TOKENS,
+      DEFAULT_OPENAI_MAX_COMPLETION_TOKENS,
+      256,
+      32_000,
+    ),
+    reasoningEffort: parseReasoningEffort(source.OPENAI_REASONING_EFFORT),
+  };
+}
+
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   const nodeEnv = source.NODE_ENV ?? 'development';
   if (!isNodeEnv(nodeEnv)) {
@@ -166,5 +243,6 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     databaseUrl,
     auth: parseAuthConfig(source, nodeEnv),
     mail: parseMailConfig(source),
+    assistant: parseAssistantConfig(source),
   };
 }

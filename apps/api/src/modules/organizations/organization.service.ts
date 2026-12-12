@@ -1,8 +1,9 @@
-import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
+import type { PrismaClient } from '../../generated/prisma/client.js';
 import type {
   MembershipRole,
   OrganizationType as OrganizationTypeDb,
 } from '../../generated/prisma/enums.js';
+import { isUniqueViolation } from '../../shared/database/prisma-errors.js';
 import { ConflictError, NotFoundError } from '../../shared/errors/app-error.js';
 import { slugify, withRandomSuffix } from './organization-slug.js';
 import { toRole } from './organization.permissions.js';
@@ -15,14 +16,30 @@ import {
 
 const MAX_SLUG_ATTEMPTS = 3;
 
+interface OrganizationRow {
+  id: string;
+  name: string;
+  slug: string;
+  type: OrganizationTypeDb | null;
+  timezone: string;
+}
+
 interface MembershipRow {
   role: MembershipRole;
-  organization: { id: string; name: string; slug: string; type: OrganizationTypeDb | null };
+  organization: OrganizationRow;
 }
+
+const ORGANIZATION_SELECT = {
+  id: true,
+  name: true,
+  slug: true,
+  type: true,
+  timezone: true,
+} as const;
 
 const MEMBERSHIP_SELECT = {
   role: true,
-  organization: { select: { id: true, name: true, slug: true, type: true } },
+  organization: { select: ORGANIZATION_SELECT },
 } as const;
 
 function toMemberOrganization({ role, organization }: MembershipRow): MemberOrganization {
@@ -31,12 +48,9 @@ function toMemberOrganization({ role, organization }: MembershipRow): MemberOrga
     name: organization.name,
     slug: organization.slug,
     type: fromOrganizationTypeDb(organization.type),
+    timezone: organization.timezone,
     role: toRole(role),
   };
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
 export interface SessionRef {
@@ -189,7 +203,7 @@ export function createOrganizationService(prisma: PrismaClient) {
           ? {}
           : { type: input.type === null ? null : toOrganizationTypeDb(input.type) }),
       },
-      select: { id: true, name: true, slug: true, type: true },
+      select: ORGANIZATION_SELECT,
     });
     return { ...member, ...organization, type: fromOrganizationTypeDb(organization.type) };
   }

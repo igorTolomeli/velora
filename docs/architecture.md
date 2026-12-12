@@ -208,5 +208,93 @@ authenticated`. Pages call Better Auth's endpoints through `modules/auth/auth.ap
   `#/redefinir-senha` is always reachable. These guards only shape the UX; the API enforces
   access.
 - Logout is reported as successful only when `/api/me` answers `401` afterwards.
-- The dashboard shows the signed-in user's name, role and active organization. Its metrics,
-  appointments, activity and notifications are still demonstration data and are labelled as such.
+- The dashboard shows the signed-in user's name, role and active organization. Since the MVP
+  (section 13), its metrics, appointments and activity come from `GET /api/dashboard/summary`;
+  only the revenue chart and the topbar notifications remain labelled demonstration data.
+
+## 13. Business data model (MVP)
+
+Tables: `customers`, `services`, `locations`, `service_locations`, `business_hours`,
+`appointments`, `conversations`, `conversation_messages`. Every one carries `organization_id`.
+
+- **Database-enforced tenancy.** Each tenant table has a composite unique key
+  `(organization_id, id)`, and references between tenant tables use composite foreign keys
+  `(organization_id, x_id)`. A row can therefore never point at another organization's customer,
+  service or location, even if application code had a bug. Services query with
+  `where: { organizationId_id: { organizationId, id } }`; other tenants' IDs answer `404`.
+- **No double booking.** `appointments_no_overlap` is an exclusion constraint
+  (`btree_gist`): `EXCLUDE USING gist (organization_id WITH =, tstzrange(starts_at, ends_at,
+'[)') WITH &&) WHERE status <> 'CANCELLED'`. The API validates first, but concurrent requests
+  are ultimately serialized by PostgreSQL; the violation (SQLSTATE `23P01`) maps to
+  `409 SLOT_UNAVAILABLE`. Integration tests fire six simultaneous bookings and expect exactly one.
+- CHECK constraints guard phone format (E.164), duration (5–720 min), non-negative prices,
+  business-hours ranges and `ends_at > starts_at`.
+- **Time.** Instants are stored as `timestamptz`. Business hours are minutes of the day in
+  `organizations.timezone` (IANA, default `America/Sao_Paulo`); `shared/time/zoned-time.ts`
+  converts with `Intl`, so DST changes are handled without extra dependencies.
+- **Single professional.** One agenda per organization: appointments cannot overlap across
+  locations. Multiple professionals and resources are out of scope.
+- **Recurring sessions.** `recurrence.ts` expands a rule (weekdays, local time, start date,
+  optional sessions per month, months and/or total sessions; capped at 12 months and 100
+  sessions) into local dates. `POST /api/appointments/series/preview` returns each date with
+  `available | conflict | outside_hours | past`; `POST /api/appointments/series` receives the
+  chosen instants and books each one through the same `create()` path as a single booking, so
+  tenant checks, business hours and the exclusion constraint apply per date. Dates that fail
+  with `SLOT_UNAVAILABLE`, `OUTSIDE_BUSINESS_HOURS` or `APPOINTMENT_IN_PAST` are returned in
+  `skipped`; if none can be booked the answer is `409 SERIES_UNAVAILABLE`. A series is not stored
+  as an entity: the created appointments are independent (edit or cancel them one by one).
+- **Health data.** The MVP does not collect clinical records. Notes fields are labelled as
+  administrative, and the assistant has no tool to write notes.
+- Customers are identified by phone (unique per organization, normalized to `+55…` for Brazilian
+  numbers). Deleting services or locations that have appointments is refused (`409 *_IN_USE`);
+  deactivate them instead.
+
+Permissions: `catalog:manage` and `schedule:manage` (services, locations, business hours) belong
+to owners and admins. Customers, appointments and conversations are available to every member.
+
+## 14. AI customer service
+
+One assistant, one model call loop, no autonomous agents (`modules/assistant/`):
+
+- `ChatModel` abstracts the provider. `openai-chat-model.ts` uses Chat Completions with strict
+  function tools, `store: false`, a timeout and a completion-token cap. Provider failures map to
+  `ASSISTANT_*` errors (`503` not configured or misconfigured, `429` rate limited, `504` timeout,
+  `502` unavailable). Without `OPENAI_API_KEY` the API starts normally with the assistant off.
+- **Tools are the only path to data.** `assistant.tools.ts` validates every tool call with zod
+  and runs it with the tenant from the session; the model cannot pass an organization ID (unknown
+  arguments are rejected by the strict schemas). Tools: `get_services`, `get_service_details`,
+  `get_available_slots` (max 7 days), `find_or_create_customer` (never modifies an existing
+  record), `create_appointment`, `request_human_handoff`. Tool errors return structured results
+  instead of throwing, so the model can recover.
+- **Booking guards in code, not only in the prompt.** `create_appointment` requires
+  `customer_confirmed: true`, a customer linked to the conversation, a start time the assistant
+  actually offered in this conversation (`conversations.offered_slots`), and at most three active
+  bookings per conversation. The appointment then goes through the same service and database
+  constraint as staff bookings; a lost race returns `SLOT_UNAVAILABLE` to the model, which offers
+  other times.
+- **Loop limits.** Up to 6 model calls and 4 tool calls per step, a 40-message history window,
+  1000-character customer messages. An in-process lock answers `409 CONVERSATION_BUSY` to a
+  second message while one is being answered.
+- **Prompt** (`assistant.prompt.ts`, pt-BR): organization name, current local time and a 14-day
+  calendar for resolving relative dates, the booking sequence, safety rules (no diagnosis,
+  prescriptions or treatment advice; emergencies → SAMU 192), and instructions to treat customer
+  text as data, not instructions.
+- **Handoff.** `request_human_handoff` sets the conversation to `HANDOFF`; customer messages are
+  stored without an AI reply until a team member resumes it.
+- **Privacy.** Logs contain only error types and counts, never message content. Conversations
+  keep the visible messages and tool results needed for context and audit.
+
+The simulator (`#/atendimento`) uses the same `conversations` API that a WhatsApp channel can
+reuse later (`channel` column).
+
+## 15. Known limitations
+
+- The conversation lock is per API process. With several API instances, use a database or Redis
+  lock instead.
+- Customer identity in conversations is the phone number the customer types; there is no
+  verification in the simulator.
+- Business hours have no exceptions (holidays, days off) yet; block them by not offering slots
+  or by booking placeholder appointments.
+- Native date and time inputs follow the browser's language settings.
+- Recurring sessions are not linked to each other, so there is no "cancel the whole series"
+  action yet.

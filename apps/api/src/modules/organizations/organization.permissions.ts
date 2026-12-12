@@ -14,11 +14,24 @@ export function toRole(value: MembershipRole): Role {
 }
 
 /** Only the permissions the current product scope needs; extend as modules are added. */
-export type Permission = 'organization:read' | 'organization:update';
+export type Permission =
+  | 'organization:read'
+  | 'organization:update'
+  /** Create and edit services and locations. */
+  | 'catalog:manage'
+  /** Change the weekly business hours. */
+  | 'schedule:manage';
+
+const MANAGER_PERMISSIONS: ReadonlySet<Permission> = new Set([
+  'organization:read',
+  'organization:update',
+  'catalog:manage',
+  'schedule:manage',
+]);
 
 const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
-  owner: new Set(['organization:read', 'organization:update']),
-  admin: new Set(['organization:read', 'organization:update']),
+  owner: MANAGER_PERMISSIONS,
+  admin: MANAGER_PERMISSIONS,
   member: new Set(['organization:read']),
 };
 
